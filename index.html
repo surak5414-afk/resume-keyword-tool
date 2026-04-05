@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body { font-family: Arial; margin: 40px; }
+  textarea { width: 100%; }
+  button { padding: 10px 20px; margin-top: 10px; }
+</style>
+  <title>Resume Keyword Optimizer</title>
+</head>
+<body>
+
+  <h1>Resume Keyword Optimizer</h1>
+
+  <h3>Resume</h3>
+  <textarea id="resume" rows="10" cols="50"></textarea>
+
+  <h3>Job Description</h3>
+  <textarea id="job" rows="10" cols="50"></textarea>
+
+  <br><br>
+  <button onclick="analyze()">Analyze</button>
+
+  <h3>Missing Keywords:</h3>
+  <p id="missing"></p>
+
+  <h3>Matched Keywords:</h3>
+  <p id="matched"></p>
+<h3>Match Score:</h3>
+<p id="score"></p>
+<h3>Top Keywords (Important):</h3>
+<p id="top"></p>
+
+  <script>
+
+
+function normalize(word) {
+  if (word.endsWith("ing") && word.length > 5) {
+    return word.slice(0, -3); // gambling → gambl
+  }
+  if (word.endsWith("ed") && word.length > 4) {
+    return word.slice(0, -2); // gambled → gambl
+  }
+  if (word.endsWith("s") && word.length > 4) {
+    return word.slice(0, -1); // traps → trap
+  }
+  return word;
+}
+
+const weakWords = ["people","thing","things","stuff","fall","make","makes"];
+
+const stopWords = [
+  "the","is","and","a","an","to","in","of","for","on","with",
+  "that","this","it","as","at","by","from","or","be","are",
+  "was","were","has","have","had","he","she","they","them",
+  "his","her","their","you","your","we","us","into","than"
+];
+
+function processWords(words) {
+  return words
+    .map(word => normalize(word))
+    .filter(word => 
+      word.length > 3 &&
+      !stopWords.includes(word) &&
+      !weakWords.includes(word)
+    );
+}
+
+function analyze() {
+
+  let resumeText = document.getElementById("resume").value.toLowerCase();
+  let jobText = document.getElementById("job").value.toLowerCase();
+
+  let resumeWords = processWords(resumeText.split(/\W+/));
+  let jobWords = processWords(jobText.split(/\W+/));
+
+  let missing = [];
+  let matched = [];
+
+  // 🔹 MATCHING
+  jobWords.forEach(word => {
+    if (resumeWords.includes(word)) {
+      if (!matched.includes(word)) matched.push(word);
+    } else {
+      if (!missing.includes(word)) missing.push(word);
+    }
+  });
+
+  // 🔹 COUNTING
+  let wordCount = {};
+  jobWords.forEach(word => {
+    wordCount[word] = (wordCount[word] || 0) + 1;
+  });
+
+  // 🔹 SORTING
+  let sortedWords = Object.keys(wordCount).sort((a, b) => wordCount[b] - wordCount[a]);
+  let topWords = sortedWords.slice(0, 5);
+
+
+  // mapping
+
+let jobMap = {};
+jobText.split(/\W+/).forEach(word => {
+  let clean = normalize(word.toLowerCase());
+  jobMap[clean] = word;
+});
+
+  // 🔹 SCORE
+  let score = (matched.length / jobWords.length) * 100;
+
+  // 🔹 DISPLAY
+  document.getElementById("matched").innerHTML =
+  matched.map(w => `<span style="color:green">${jobMap[w] || w}</span>`).join(", ");
+  document.getElementById("missing").innerHTML =
+  missing.map(w => `<span style="color:red">${jobMap[w] || w}</span>`).join(", ");
+  document.getElementById("missing").innerText = missing.map(w => jobMap[w] || w).join(", ")
+  document.getElementById("matched").innerText = matched.map(w => jobMap[w] || w).join(", ")
+  let message = "";
+
+if (score > 70) message = "Strong match";
+else if (score > 40) message = "Decent match";
+else message = "Weak match";
+
+document.getElementById("score").innerText =
+  score.toFixed(2) + "% - " + message;
+  document.getElementById("top").innerText = topWords.map(w => jobMap[w] || w).join(", ");
+}
+  </script>
+
+</body>
+</html>
